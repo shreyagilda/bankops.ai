@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BankOps AI</title><style>
+:root{--bg:#0d1320;--pn:#141c2e;--ln:#24304a;--tx:#e5e9f2;--mu:#8b97b0;--ac:#5aa0ff;--wn:#f0b449;--cr:#f0657b;--ok:#4cc38a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 "IBM Plex Sans","Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:300px 1fr;min-height:100vh}
+aside{border-right:1px solid var(--ln);padding:20px 16px;background:#0a101c}h1{font-size:18px;margin:0 0 2px}.sub{color:var(--mu);margin:0 0 18px}
+.inc{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:6px;color:inherit;padding:10px;margin-bottom:6px;cursor:pointer;font:inherit}
+.inc:hover,.inc.on{background:var(--pn);border-color:var(--ln)}.inc b{display:block}.inc small{color:var(--mu)}
+.sev{font-weight:600;margin-right:6px}.P1{color:var(--cr)}.P2{color:var(--wn)}
+main{padding:24px 28px;max-width:1000px}.kp{display:flex;gap:28px;margin-bottom:22px;flex-wrap:wrap}.kp div{min-width:110px}.kp b{font-size:26px;display:block}.kp span{color:var(--mu)}
+section{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:16px 18px;margin-bottom:16px}h2{font-size:15px;margin:0 0 10px}
+.ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.ch p{margin:0 0 4px;color:var(--mu)}svg{width:100%;height:120px;display:block}
+button.go,button.ap,button.rj{font:inherit;border-radius:6px;padding:8px 14px;cursor:pointer;border:1px solid var(--ac);background:var(--ac);color:#06101f;font-weight:600}
+button.rj{background:none;color:var(--cr);border-color:var(--cr)}button.ap{background:var(--ok);border-color:var(--ok)}button:focus-visible,input:focus-visible{outline:2px solid var(--wn);outline-offset:2px}
+input{font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:8px;margin-right:8px}
+.ev{border-left:2px solid var(--ln);padding:2px 10px;margin:8px 0;color:var(--mu)}.tag{color:var(--ac)}pre{white-space:pre-wrap;font:inherit;margin:0 0 10px}
+.st-approved{color:var(--ok)}.st-rejected{color:var(--cr)}.st-pending{color:var(--wn)}td{padding:4px 12px 4px 0;color:var(--mu)}
+aside input{width:100%;margin:0 0 8px}
+button.off{font:inherit;background:none;color:var(--mu);border:1px solid var(--ln);border-radius:6px;padding:8px 14px;cursor:pointer}
+@media(max-width:760px){body{display:block}aside{border-right:0;border-bottom:1px solid var(--ln)}}
+</style></head><body>
+<aside><h1>BankOps AI</h1><p class="sub">Incident investigation</p><div id="who"></div><div id="list"></div></aside>
+<main><div class="kp" id="kpi"></div><div id="detail"><p class="sub">Select an incident to start.</p></div>
+<section><h2>Audit log</h2><table id="audit"></table></section></main>
+<script>
+const $=s=>document.querySelector(s),esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tok=()=>sessionStorage.getItem("t")||"",role=()=>sessionStorage.getItem("r")||"analyst",H=()=>({"X-API-Token":tok(),"X-Demo-Role":role()});
+const api=(p,o={})=>fetch("/api"+p,{...o,headers:{...H(),...(o.headers||{})}}).then(r=>{if(r.status==401){signin();throw 0}return r.json()});let incs=[],cur=null,props={};
+function chart(name,s,an){const W=300,H=120,mx=Math.max(...s),mn=Math.min(...s),x=i=>10+i*(W-20)/(s.length-1),y=v=>H-12-(v-mn)/((mx-mn)||1)*(H-24);
+return `<div><p>${esc(name)}</p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(name)} chart"><polyline fill="none" stroke="#5aa0ff" stroke-width="2" points="${s.map((v,i)=>x(i)+","+y(v)).join(" ")}"/>${an.map(i=>`<circle cx="${x(i)}" cy="${y(s[i])}" r="4.5" fill="#f0657b"/>`).join("")}</svg><p>${an.length} anomalous point(s)</p></div>`}
+async function refresh(){incs=await api("/incidents");const p=await api("/approvals");props={};p.forEach(x=>(props[x.incident_id]=x));
+$("#list").innerHTML=incs.map(i=>`<button class="inc ${cur===i.id?"on":""}" onclick="pick('${i.id}')"><b><span class="sev ${i.severity}">${i.severity}</span>${esc(i.title)}</b><small>${esc(i.system)}, ${esc(i.id)}</small></button>`).join("");
+const an=incs.reduce((n,i)=>n+Object.values(i.anomalies).filter(a=>a.length).length,0);
+$("#kpi").innerHTML=`<div><b>${incs.length}</b><span>Open incidents</span></div><div><b>${incs.filter(i=>i.severity=="P1").length}</b><span>P1</span></div><div><b>${an}</b><span>Anomalous metrics</span></div><div><b>${p.filter(x=>x.status=="pending").length}</b><span>Awaiting approval</span></div>`;
+const a=await api("/audit");$("#audit").innerHTML=a.length?a.map(e=>`<tr><td>${esc(e.at)}</td><td>${esc(e.actor)}</td><td>${esc(e.event)}</td><td>${esc(e.ref)}</td></tr>`).join(""):"<tr><td>No activity yet. Run an investigation.</td></tr>";
+if(cur)render()}
+function pick(id){cur=id;refresh()}
+function render(){const i=incs.find(x=>x.id===cur),p=props[cur];
+$("#detail").innerHTML=`<section><h2><span class="sev ${i.severity}">${i.severity}</span>${esc(i.title)}</h2><p>${esc(i.summary)}</p><div class="ch">${Object.entries(i.metrics).map(([k,v])=>chart(k,v,i.anomalies[k])).join("")}</div></section>
+<section><h2>AI investigation workspace</h2>${p?`<p class="tag">Engine: ${esc(p.mode)}</p><pre>${esc(p.analysis)}</pre><h2>Evidence from runbooks</h2>${p.evidence.map(e=>`<div class="ev"><span class="tag">${esc(e.source)}</span> (match ${e.score})<br>${esc(e.text)}</div>`).join("")}
+<h2>Proposed action <span class="st-${p.status}">${p.status}</span></h2><pre>${esc(p.action)}</pre>${p.status=="pending"?`<input id="nt" placeholder="Note (optional)" aria-label="Note"><button class="ap" onclick="decide('${p.id}','approve')">Approve action</button> <button class="rj" onclick="decide('${p.id}','reject')">Reject action</button>`:`<p>Decided by ${esc(p.reviewer)}${p.note?": "+esc(p.note):""}</p>`}`
+:`<p class="sub">Retrieves runbook evidence, checks metrics for anomalies and drafts a recommendation. Nothing runs until a person approves it.</p><button class="go" id="run" onclick="run('${i.id}')">Run investigation</button>`}</section>`}
+async function run(id){$("#run").textContent="Investigating...";$("#run").disabled=true;await api(`/incidents/${id}/investigate`,{method:"POST"});refresh()}
+async function decide(id,d){const r=await fetch(`/api/approvals/${id}/decision`,{method:"POST",headers:{...H(),"Content-Type":"application/json"},body:JSON.stringify({decision:d,note:$("#nt").value})});
+if(!r.ok){alert((await r.json()).detail||"Request failed");return}refresh()}
+function signin(){$("#who").innerHTML=`<p class="sub">Enter your API token.</p><input id="tk" type="password" aria-label="API token"><button class="go" onclick="sessionStorage.setItem('t',$('#tk').value);init()">Sign in</button>`}
+let cfg={auth:"demo"};
+function setRole(r){sessionStorage.setItem("r",r);init()}
+async function init(){cfg=await fetch("/api/config").then(r=>r.json());
+if(cfg.auth=="demo"){const r=role(),b=x=>`<button class="${r==x?"go":"off"}" onclick="setRole('${x}')">${x[0].toUpperCase()+x.slice(1)}</button>`;
+$("#who").innerHTML=`<p class="sub">Demo mode, no sign-in. Viewing as:</p>${b("analyst")} ${b("approver")}<p class="sub">Analysts investigate. Approvers approve or reject.</p>`;refresh();return}
+if(!tok()){signin();return}try{const m=await api("/me");$("#who").innerHTML=`<p class="sub">Signed in as ${esc(m.name)} (${esc(m.role)}) <button class="off" onclick="sessionStorage.clear();location.reload()">Sign out</button></p>`;refresh()}catch(e){}}
+init();
+</script></body></html>
