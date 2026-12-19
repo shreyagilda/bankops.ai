@@ -1,6 +1,6 @@
 # BankOps AI
 
-[![tests](https://github.com/shreyagilda/bankops.ai/actions/workflows/tests.yml/badge.svg)](https://github.com/shreyagilda/bankops.ai/actions)
+[![tests](https://github.com/shreyagilda/bankops.ai/actions/workflows/tests.yml/badge.svg)](https://github.com/sgilda2706/bankops.ai/actions)
 
 An incident investigation workspace for banking technology teams. It detects anomalies in service metrics, retrieves matching runbook guidance, drafts a root-cause hypothesis with a **local** language model, and proposes a fix that a human must approve before anything happens.
 
