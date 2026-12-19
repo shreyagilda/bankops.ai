@@ -4,7 +4,7 @@
 
 An incident investigation workspace for banking technology teams. It detects anomalies in service metrics, retrieves matching runbook guidance, drafts a root-cause hypothesis with a **local** language model, and proposes a fix that a human must approve before anything happens.
 
-**Live demo (runs in the browser, no sign-in):** https://huggingface.co/spaces/sgilda2706/bankops-ai
+**Live demo (runs in the browser, no sign-in):** https://huggingface.co/spaces/shreyagilda/bankops-ai
 
 No paid APIs or keys. The model runs locally through [Ollama](https://ollama.com), and the project works without it.
 
